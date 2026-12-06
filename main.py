@@ -35,14 +35,18 @@ def fft_recursive(x: np.ndarray) -> np.ndarray:
     # TODO: Реалізувати базовий випадок (N <= 1) та рекурсивне розбиття на x[::2] і x[1::2]
 
 def main():
+    "Вхід у програму"
     T=1
     N=256
-    rng = np.random.default_rng(seed=9)
-    t=np.linspace(0,T,N, endpoint = False)
     sigma=0.12
-    x=[0]*256
-    for i in range (N):
-        x[i]=3.5*(1-4*abs(2*t[i]-(2*t[i]+0.5)//1))
-        x[i]+=rng.normal(0,sigma,size=N)
-    print(x)
+    rng = np.random.default_rng(seed=9)
+    random=rng.normal(0,sigma,size=N)
+    t=np.linspace(0,T,N, endpoint = False)
+    x=[0]*256   # створення масиву даних "x", та їхнє наповнення
+    x=3.5*(1-4*np.abs(2*t-np.floor(2*t+0.5)))
+    x+=random
+    np.savez("signal_data.npz",t=t,x=x) # процедура завантаження даних у окремий файл, та їхнє пізніше вивантаження
+    data=np.load("signal_data.npz")
+    x_loaded=data["x"]
+    print(x_loaded)
 main()
