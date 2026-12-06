@@ -7,6 +7,7 @@
 '''
 import numpy as np
 import matplotlib.pyplot as plt
+import time
 
 # Глобальні налаштування стилю звіту
 plt.rcParams["figure.figsize"] = (12.5, 8.5)
@@ -42,22 +43,44 @@ def idft_approx(X: np.ndarray, M: int) -> np.ndarray:
 def fft_recursive(x: np.ndarray) -> np.ndarray:
     """Рекурсивний алгоритм ШПФ (Кулі — Тьюкі) для N = 2^p."""
     # TODO: Реалізувати базовий випадок (N <= 1) та рекурсивне розбиття на x[::2] і x[1::2]
+    N = x.size
+    if N <=1:
+        return x.astype(np.complex128)
+    even = fft_recursive(x[::2])
+    odd = fft_recursive(x[1::2])
+    factor = np.exp(-2j * np.pi * np.arange(N // 2) / N) * odd
+    return np.concatenate([even + factor, even - factor])
 
 def main():
     "Вхід у програму"
-    T=1
-    N=256
-    sigma=0.12
+    T = 1
+    N = 256
+    sigma = 0.12
     rng = np.random.default_rng(seed=9)
-    random=rng.normal(0,sigma,size=N)
-    t=np.linspace(0,T,N, endpoint = False)
-    X=[0]*256   # створення масиву даних "X", та їхнє наповнення
-    X=3.5*(1-4*np.abs(2*t-np.floor(2*t+0.5)))
-    X+=random
-    np.savez("signal_data.npz",t=t,x=X) # процедура завантаження даних у окремий файл, та їхнє пізніше вивантаження
-    data=np.load("signal_data.npz")
-    x_loaded=data["x"]
+    random=  rng.normal(0,sigma,size=N)
+    t = np.linspace(0,T,N, endpoint = False)
+    # створення масиву даних "X", та їхнє наповнення
+    X = [0]*256   
+    X = 3.5*(1-4*np.abs(2*t-np.floor(2*t+0.5)))
+    X += random
+    # процедура завантаження даних у окремий файл, та їхнє пізніше вивантаження
+    np.savez("signal_data.npz",t=t,x=X) 
+    data = np.load("signal_data.npz")
+    x_loaded = data["x"]
     X_dft = dft_matrix(x_loaded)
-    x_recovered = idft_approx(X_dft, M=10)
-    print(x_recovered)
+    X_rec = idft_approx(X_dft, M=10)
+    X_fft = fft_recursive(x_loaded)
+    X_ref = np.fft.fft(X)
+    accuracy_dft = np.allclose(X_dft,X_ref)
+    accuracy_fft = np.allclose(X_fft,X_ref)
+    print(f'Точність dft: {accuracy_dft}; точність fft: {accuracy_fft}')
+    x_1024=np.random.random(1024)
+    t0=time.perf_counter()
+    dft_matrix(x_1024)
+    t_dft=(time.perf_counter()-t0) * 1000
+    t0=time.perf_counter()
+    fft_recursive(x_1024)
+    t_fft=(time.perf_counter()-t0) * 1000
+    acceleration = t_dft/t_fft
+    print(f"Час виконання dft: {t_dft:.4f} мс | Час виконання fft: {t_fft:.4f} мс | Прискорення: {acceleration:.4}x")
 main()
