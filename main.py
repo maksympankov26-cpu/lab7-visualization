@@ -25,10 +25,19 @@ def dft_matrix(x: np.ndarray) -> np.ndarray:
 
 def idft_approx(X: np.ndarray, M: int) -> np.ndarray:
     """Відновлення дійсного сигналу за першими M гармоніками."""
-    # TODO: 1. Створити нульовий комплексний масив X_trunc такої ж форми, як X
-    # TODO: 2. Перенести постійну складову X[0] та симетричні гармоніки [1:M+1] і [-M:]
-    # TODO: 3. Виконати обернене перетворення і повернути дійсну частину (np.real)
-    pass
+    # Створення нульового комплексного масиву X_trunc такої ж форми, як X
+    X_trunc = np.zeros_like(X, dtype=np.complex128)
+    # Перенесення постійної складової X[0] та симетричні гармоніки [1:M+1] і [-M:]
+    X_trunc[0]=X[0]
+    X_trunc[1:M+1] = X[1:M+1]
+    X_trunc[-M:] = X[-M:]
+    # Виконання оберненого перетворення і повернення дійсної частини (np.real)
+    N = X.size
+    n = np.arange(N)
+    k = n.reshape((N, 1))
+    W_inv=np.exp(2j*np.pi*n*k/N)/N
+    x_recovered = np.real(W_inv @ X_trunc)
+    return x_recovered
 
 def fft_recursive(x: np.ndarray) -> np.ndarray:
     """Рекурсивний алгоритм ШПФ (Кулі — Тьюкі) для N = 2^p."""
@@ -42,11 +51,13 @@ def main():
     rng = np.random.default_rng(seed=9)
     random=rng.normal(0,sigma,size=N)
     t=np.linspace(0,T,N, endpoint = False)
-    x=[0]*256   # створення масиву даних "x", та їхнє наповнення
-    x=3.5*(1-4*np.abs(2*t-np.floor(2*t+0.5)))
-    x+=random
-    np.savez("signal_data.npz",t=t,x=x) # процедура завантаження даних у окремий файл, та їхнє пізніше вивантаження
+    X=[0]*256   # створення масиву даних "X", та їхнє наповнення
+    X=3.5*(1-4*np.abs(2*t-np.floor(2*t+0.5)))
+    X+=random
+    np.savez("signal_data.npz",t=t,x=X) # процедура завантаження даних у окремий файл, та їхнє пізніше вивантаження
     data=np.load("signal_data.npz")
     x_loaded=data["x"]
-    print(x_loaded)
+    X_dft = dft_matrix(x_loaded)
+    x_recovered = idft_approx(X_dft, M=10)
+    print(x_recovered)
 main()
