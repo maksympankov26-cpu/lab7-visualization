@@ -378,22 +378,22 @@ def create_analysis_report(
 
 def main() -> None:
     """Генерує сигнал, перевіряє перетворення та виконує аналіз."""
-    duration = 1.0
-    sample_count = 256
-    noise_sigma = 0.12
+    T = 1.0
+    N = 256
+    sigma = 0.12
     rmse_max = 0.15
-    first_harmonics = 2
-    second_harmonics = 6
+    M_1 = 2
+    M_2 = 6
     rng = np.random.default_rng(seed=9)
 
-    random_noise = rng.normal(0, noise_sigma, size=sample_count)
+    random_noise = rng.normal(0, sigma, size=N)
     time_values = np.linspace(
         0,
-        duration,
-        sample_count,
+        T,
+        N,
         endpoint=False,
     )
-    sample_frequency = sample_count / duration
+    sample_frequency = N / T
 
     # Створюємо сигнал і додаємо до нього випадковий шум.
     signal = 3.5 * (
@@ -438,7 +438,7 @@ def main() -> None:
             "Поріг RMSE не досягнуто; "
             "для звіту використовується повний набір гармонік.\n"
         )
-        optimal_harmonics = sample_count // 2
+        optimal_harmonics = N // 2
 
     optimal_reconstruction = idft_approx(dft_spectrum, optimal_harmonics)
     print(
@@ -457,15 +457,15 @@ def main() -> None:
         rmse_values=rmse_values,
         optimal_harmonics=optimal_harmonics,
         rmse_threshold=rmse_max,
-        first_harmonics=first_harmonics,
-        second_harmonics=second_harmonics,
+        first_harmonics=M_1,
+        second_harmonics=M_2,
         sample_frequency=sample_frequency,
         dft_accuracy=dft_accuracy,
         fft_accuracy=fft_accuracy,
         dft_time=dft_time,
         fft_time=fft_time,
         acceleration=acceleration,
-        noise_sigma=noise_sigma,
+        noise_sigma=sigma,
     )
 
 
