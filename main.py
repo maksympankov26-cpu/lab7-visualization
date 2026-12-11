@@ -99,12 +99,12 @@ def find_optimal_harmonics(signal: np.ndarray,spectrum: np.ndarray,rmse_threshol
 
         # Зберігаємо перше значення M, що задовольняє поріг похибки.
         if optimal_harmonics is None and rmse <= rmse_threshold:
-            optimal_harmonics = int(harmonics_count)
+            optimal_harmonics = harmonics_count
 
     return optimal_harmonics, np.asarray(rmse_values), recovered_signal
 
 
-def one_sided_amplitude_spectrum(spectrum: np.ndarray,sample_count: int,) -> np.ndarray:
+def one_sided_amplitude_spectrum(spectrum: np.ndarray,sample_count: int) -> np.ndarray:
     """Повертає фізичні амплітуди гармонік однобічного спектра."""
     amplitudes = np.abs(spectrum[:sample_count // 2 + 1]) / sample_count
 
@@ -131,7 +131,7 @@ def create_analysis_report(time_values: np.ndarray,signal: np.ndarray,spectrum: 
 
     # Знаходимо найбільшу ненульову спектральну складову для анотації.
     if amplitude_values.size > 1:
-        dominant_index = int(np.argmax(amplitude_values[1:]) + 1)
+        dominant_index = np.argmax(amplitude_values[1:]) + 1
     else:
         dominant_index = 0
     dominant_frequency = frequency_values[dominant_index]
@@ -141,64 +141,42 @@ def create_analysis_report(time_values: np.ndarray,signal: np.ndarray,spectrum: 
 
     # Часова область займає всю ширину верхнього рядка звіту.
     signal_axis = axes["signal"]
-    signal_axis.scatter(time_values,signal,s=13,color="#50df80",alpha=0.7,label="Виміряні дані",)
-    reconstructions = ((first_harmonics, first_reconstruction, "#e63946", "--", "M"),(second_harmonics, second_reconstruction, "#f4a261", "-.", "M"),(optimal_harmonics, optimal_reconstruction, "#00a6e8", "-", "M_opt"),)
-    for (harmonics_count,reconstruction,color,linestyle,label,) in reconstructions:
+    signal_axis.scatter(time_values,signal,s=13,color="#9331b1",alpha=0.7,label="Виміряні дані",)
+    reconstructions = ((first_harmonics, first_reconstruction, "#e63946", "--", "M"),(second_harmonics, second_reconstruction, "#f4a261", "dashdot", "M"),(optimal_harmonics, optimal_reconstruction, "#00a6e8", "-", "M_opt"))
+    for (harmonics_count,reconstruction,color,linestyle,label) in reconstructions:
         reconstruction_rmse = np.sqrt(np.mean((signal - reconstruction) ** 2))
-        signal_axis.plot(time_values,reconstruction,color=color,linestyle=linestyle,linewidth=1.8,label=(f"{label} = {harmonics_count} "f"(RMSE = {reconstruction_rmse:.2f} В)"))
+        linewidth = 3.2 if harmonics_count == second_harmonics else 1.8
+        z_order = 5 if harmonics_count == second_harmonics else 3
+        signal_axis.plot(time_values,reconstruction,color=color,linestyle=linestyle,linewidth=linewidth,alpha=1.0,zorder=z_order,label=(f"{label} = {harmonics_count} "f"(RMSE = {reconstruction_rmse:.2f} В)"))
     signal_axis.set_title("Часова область: виміряний сигнал та апроксимація рядом Фур'є")
     signal_axis.set_xlabel("Час t, с")
     signal_axis.set_ylabel("Напруга, В")
-    signal_axis.legend(loc="upper right",ncol=2,fontsize=8,framealpha=0.95,)
+    signal_axis.legend(loc="upper right",ncol=2,fontsize=8,framealpha=0.95)
 
     # Однобічний амплітудний спектр розташований зліва під осцилограмою.
     spectrum_axis = axes["spectrum"]
     bar_width = sample_frequency / sample_count * 0.8
-    spectrum_axis.bar(frequency_values,amplitude_values,width=bar_width,color="#27a6a1",edgecolor="#174b57",linewidth=0.45,)
-    spectrum_axis.annotate(f"f₁ = {dominant_frequency:.0f} Гц\n"
-        f"(A = {dominant_amplitude:.2f} В)",
-        xy=(dominant_frequency, dominant_amplitude),
-        xytext=(20, 8),
-        textcoords="offset points",
-        arrowprops={"arrowstyle": "->", "color": "#34495e"},
-        fontsize=8,
-        fontweight="bold",
-    )
+    spectrum_axis.bar(frequency_values,amplitude_values,width=bar_width,color="#27a6a1",edgecolor="#174b57",linewidth=0.45)
+    spectrum_axis.annotate(f"f₁ = {dominant_frequency:.0f} Гц\n""(A = {dominant_amplitude:.2f} В)",xy=(dominant_frequency, dominant_amplitude),xytext=(20, 8),textcoords="offset points",arrowprops={"arrowstyle": "->", "color": "#34495e"},fontsize=8,fontweight="bold")
     spectrum_axis.set_title("Амплітудний спектр сигналу (0–60 Гц)")
     spectrum_axis.set_xlabel("Частота f, Гц")
     spectrum_axis.set_ylabel("Амплітуда A, В")
     spectrum_axis.set_xlim(0, min(60, sample_frequency / 2))
 
     # Текстовий блок із перевіркою точності та результатами бенчмарку.
-    verification_text = (
-        f"Перевірка та швидкодія (N = {sample_count}):\n"
-        f"ДПФ з np.fft.fft: {dft_accuracy}\n"
-        f"ШПФ з np.fft.fft: {fft_accuracy}\n"
-        f"Час ДПФ: {dft_time:.2f} мс | ШПФ: {fft_time:.2f} мс\n"
-        f"Прискорення ШПФ: {acceleration:.1f}x"
-    )
+    verification_text = (f"Перевірка та швидкодія (N = {sample_count}):\n""ДПФ з np.fft.fft: {dft_accuracy}\n""ШПФ з np.fft.fft: {fft_accuracy}\n""Час ДПФ: {dft_time:.2f} мс | ШПФ: {fft_time:.2f} мс\n""Прискорення ШПФ: {acceleration:.1f}x")
     spectrum_axis.text(0.98,0.96,verification_text,transform=spectrum_axis.transAxes,verticalalignment="top",horizontalalignment="right",bbox={"boxstyle": "round,pad=0.4","facecolor": "white","edgecolor": "#c7e2c8","alpha": 0.95,},fontsize=7.5)
 
     # Графік похибки в логарифмічному масштабі з позначенням M_opt.
     rmse_axis = axes["rmse"]
     harmonics_values = np.arange(1, rmse_values.size + 1)
     positive_rmse = np.maximum(rmse_values, np.finfo(float).tiny)
-    rmse_axis.plot(harmonics_values,positive_rmse,color="#168bd2",linestyle="-",linewidth=1.5,label="RMSE(M)",)
+    rmse_axis.plot(harmonics_values,positive_rmse,color="#168bd2",linestyle="-",linewidth=1.5,label="RMSE(M)")
     rmse_axis.set_yscale("log")
     rmse_axis.axhline(rmse_threshold,color="#e63946",linestyle="--",label=f"Порог RMSE={rmse_threshold:g}")
     optimal_rmse = rmse_values[optimal_harmonics - 1]
     rmse_axis.scatter([optimal_harmonics],[max(optimal_rmse, np.finfo(float).tiny)],color="#e63946",zorder=3,label=f"M_opt={optimal_harmonics}")
-    rmse_axis.annotate(
-        f"M_opt = {optimal_harmonics}\nRMSE = {optimal_rmse:.4g} В",
-        xy=(optimal_harmonics, max(optimal_rmse, np.finfo(float).tiny)),
-        xytext=(14, -30),
-        textcoords="offset points",
-        arrowprops={"arrowstyle": "->", "color": "#e63946"},
-        color="#e63946",
-        fontsize=8,
-        fontweight="bold",
-        bbox={"boxstyle": "round,pad=0.35","facecolor": "white","edgecolor": "#e63946","alpha": 0.95,}
-    )
+    rmse_axis.annotate(f"M_opt = {optimal_harmonics}\nRMSE = {optimal_rmse:.4g} В",xy=(optimal_harmonics, max(optimal_rmse, np.finfo(float).tiny)),xytext=(14, -30),textcoords="offset points",arrowprops={"arrowstyle": "->", "color": "#e63946"},color="#e63946",fontsize=8,fontweight="bold",bbox={"boxstyle": "round,pad=0.35","facecolor": "white","edgecolor": "#e63946","alpha": 0.95,})
     rmse_axis.set_title("Похибка апроксимації залежно від кількості гармонік")
     rmse_axis.set_xlabel("Кількість гармонік, M")
     rmse_axis.set_ylabel("RMSE, В (лог.)")
@@ -207,8 +185,8 @@ def create_analysis_report(time_values: np.ndarray,signal: np.ndarray,spectrum: 
     # Гістограма залишків та теоретична нормальна щільність розподілу.
     residual_axis = axes["residuals"]
     residual_axis.hist(residuals,bins=18,density=True,color="#55bdf2",edgecolor="white",linewidth=0.8,alpha=0.9,label="Залишки e")
-    residual_mean = float(np.mean(residuals))
-    residual_std = float(np.std(residuals))
+    residual_mean = np.mean(residuals)
+    residual_std = np.std(residuals)
     x_min = float(np.min(residuals))
     x_max = float(np.max(residuals))
     curve_x = np.linspace(x_min, x_max, 300)
@@ -218,15 +196,15 @@ def create_analysis_report(time_values: np.ndarray,signal: np.ndarray,spectrum: 
         normal_pdf = np.exp(-0.5 * ((curve_x - residual_mean) / residual_std) ** 2) / (residual_std * np.sqrt(2 * np.pi))
         residual_axis.plot(curve_x,normal_pdf,color="#ff1744",linestyle="-",linewidth=2,label=(f"N(0, {residual_std:.3g}²)"))
 
-    residual_axis.axvline(noise_sigma,color="#34495e",linestyle=":",label=f"σ шуму = {noise_sigma:g} В",)
+    residual_axis.axvline(noise_sigma,color="#34495e",linestyle=":",label=f"σ шуму = {noise_sigma:g} В")
     residual_axis.axvline(-noise_sigma,color="#34495e",linestyle=":",)
     residual_axis.set_title(f"Розподіл залишків при M_opt = {optimal_harmonics}")
     residual_axis.set_xlabel("Залишок e, В")
     residual_axis.set_ylabel("Щільність")
     residual_axis.legend(loc="upper right", fontsize=8, framealpha=0.95)
 
-    figure.suptitle("Приклад оформлення результатів спектрального аналізу сигналу",fontsize=13,fontweight="bold",)
-    figure.savefig("fourier_analysis_report.png",dpi=300,bbox_inches="tight",)
+    figure.suptitle("Приклад оформлення результатів спектрального аналізу сигналу",fontsize=13,fontweight="bold")
+    figure.savefig("fourier_analysis_report.png",dpi=300,bbox_inches="tight")
     plt.show()
 
 
@@ -266,7 +244,7 @@ def main() -> None:
     print(f"Час виконання dft: {dft_time:.4f} мс | "f"Час виконання fft: {fft_time:.4f} мс | "f"Прискорення: {acceleration:.4f}x\n")
 
     # Знаходимо мінімальну кількість гармонік для заданого порога RMSE.
-    optimal_harmonics, rmse_values, _ = find_optimal_harmonics(signal,dft_spectrum,rmse_max,)
+    optimal_harmonics, rmse_values, _ = find_optimal_harmonics(signal,dft_spectrum,rmse_max)
     if optimal_harmonics is None:
         print("Поріг RMSE не досягнуто, для звіту використовується повний набір гармонік.\n")
         optimal_harmonics = N // 2
@@ -278,23 +256,7 @@ def main() -> None:
     print(f"Значення повністю відновленого сигналу співпадає з базовим сигналом? {np.allclose(signal, full_reconstruction)}\n")
 
     # Створюємо підсумковий рисунок і зберігаємо його перед показом.
-    create_analysis_report(
-        time_values=time_values,
-        signal=signal,
-        spectrum=dft_spectrum,
-        rmse_values=rmse_values,
-        optimal_harmonics=optimal_harmonics,
-        rmse_threshold=rmse_max,
-        first_harmonics=M_1,
-        second_harmonics=M_2,
-        sample_frequency=sample_frequency,
-        dft_accuracy=dft_accuracy,
-        fft_accuracy=fft_accuracy,
-        dft_time=dft_time,
-        fft_time=fft_time,
-        acceleration=acceleration,
-        noise_sigma=sigma,
-    )
+    create_analysis_report(time_values=time_values,signal=signal,spectrum=dft_spectrum,rmse_values=rmse_values,optimal_harmonics=optimal_harmonics,rmse_threshold=rmse_max,first_harmonics=M_1,second_harmonics=M_2,sample_frequency=sample_frequency,dft_accuracy=dft_accuracy,fft_accuracy=fft_accuracy,dft_time=dft_time,fft_time=fft_time,acceleration=acceleration,noise_sigma=sigma)
 
 
 if __name__ == "__main__":
