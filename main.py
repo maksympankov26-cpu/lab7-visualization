@@ -157,14 +157,14 @@ def create_analysis_report(time_values: np.ndarray,signal: np.ndarray,spectrum: 
     spectrum_axis = axes["spectrum"]
     bar_width = sample_frequency / sample_count * 0.8
     spectrum_axis.bar(frequency_values,amplitude_values,width=bar_width,color="#27a6a1",edgecolor="#174b57",linewidth=0.45)
-    spectrum_axis.annotate(f"f₁ = {dominant_frequency:.0f} Гц\n""(A = {dominant_amplitude:.2f} В)",xy=(dominant_frequency, dominant_amplitude),xytext=(20, 8),textcoords="offset points",arrowprops={"arrowstyle": "->", "color": "#34495e"},fontsize=8,fontweight="bold")
+    spectrum_axis.annotate(f"f₁ = {dominant_frequency:.0f} Гц\n(A = {dominant_amplitude:.2f} В)",xy=(dominant_frequency, dominant_amplitude),xytext=(20, 8),textcoords="offset points",arrowprops={"arrowstyle": "->", "color": "#34495e"},fontsize=8,fontweight="bold")
     spectrum_axis.set_title("Амплітудний спектр сигналу (0–60 Гц)")
     spectrum_axis.set_xlabel("Частота f, Гц")
     spectrum_axis.set_ylabel("Амплітуда A, В")
     spectrum_axis.set_xlim(0, min(60, sample_frequency / 2))
 
     # Текстовий блок із перевіркою точності та результатами бенчмарку.
-    verification_text = (f"Перевірка та швидкодія (N = {sample_count}):\n""ДПФ з np.fft.fft: {dft_accuracy}\n""ШПФ з np.fft.fft: {fft_accuracy}\n""Час ДПФ: {dft_time:.2f} мс | ШПФ: {fft_time:.2f} мс\n""Прискорення ШПФ: {acceleration:.1f}x")
+    verification_text = (f"Перевірка та швидкодія (N = {sample_count}):\nДПФ з np.fft.fft: {dft_accuracy}\nШПФ з np.fft.fft: {fft_accuracy}\nЧас ДПФ: {dft_time:.2f} мс | ШПФ: {fft_time:.2f} мс\nПрискорення ШПФ: {acceleration:.1f}x")
     spectrum_axis.text(0.98,0.96,verification_text,transform=spectrum_axis.transAxes,verticalalignment="top",horizontalalignment="right",bbox={"boxstyle": "round,pad=0.4","facecolor": "white","edgecolor": "#c7e2c8","alpha": 0.95,},fontsize=7.5)
 
     # Графік похибки в логарифмічному масштабі з позначенням M_opt.
