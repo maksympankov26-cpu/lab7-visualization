@@ -44,7 +44,7 @@ def idft_approx(spectrum: np.ndarray, harmonics_count: int) -> np.ndarray:
     truncated_spectrum[1:harmonics_count + 1] = (
         spectrum[1:harmonics_count + 1]
     )
-    if harmonics_count < spectrum.size // 2:
+    if harmonics_count > 0:
         truncated_spectrum[-harmonics_count:] = (
             spectrum[-harmonics_count:]
         )
