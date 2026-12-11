@@ -91,7 +91,7 @@ def find_optimal_harmonics(signal: np.ndarray,spectrum: np.ndarray,rmse_threshol
 
     # Послідовно перевіряємо відновлення для різної кількості гармонік.
     for harmonics_count in harmonics_values:
-        recovered_signal = idft_approx(spectrum, int(harmonics_count))
+        recovered_signal = idft_approx(spectrum, harmonics_count)
 
         # Обчислюємо середньоквадратичну похибку відновленого сигналу.
         rmse = np.sqrt(np.mean((signal - recovered_signal) ** 2))
