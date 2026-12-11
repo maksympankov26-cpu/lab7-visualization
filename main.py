@@ -203,7 +203,7 @@ def create_analysis_report(time_values: np.ndarray,signal: np.ndarray,spectrum: 
     residual_axis.set_ylabel("Щільність")
     residual_axis.legend(loc="upper right", fontsize=8, framealpha=0.95)
 
-    figure.suptitle("Приклад оформлення результатів спектрального аналізу сигналу",fontsize=13,fontweight="bold")
+    figure.suptitle("Трикутний сигнал сканування лазерного далекоміра",fontsize=13,fontweight="bold")
     figure.savefig("fourier_analysis_report.png",dpi=300,bbox_inches="tight")
     plt.show()
 
