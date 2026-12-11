@@ -440,14 +440,15 @@ def main() -> None:
         )
         optimal_harmonics = N // 2
 
-    optimal_reconstruction = idft_approx(dft_spectrum, optimal_harmonics)
-    print(
-        "Значення відновленого сигналу співпадає "
-        f"з базовим сигналом? "
-        f"{np.allclose(signal, optimal_reconstruction)}\n"
-    )
     print(f"Оптимальна кількість гармонік M_opt = {optimal_harmonics}\n")
     print(f"Похибка при M_opt: {rmse_values[optimal_harmonics - 1]:.4f}\n")
+
+    full_reconstruction = idft_approx(dft_spectrum, N // 2)
+    print(
+        "Значення повністю відновленого сигналу співпадає "
+        f"з базовим сигналом? "
+        f"{np.allclose(signal, full_reconstruction)}\n"
+    )
 
     # Створюємо підсумковий рисунок і зберігаємо його перед показом.
     create_analysis_report(
