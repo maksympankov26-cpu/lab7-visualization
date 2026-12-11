@@ -15,10 +15,10 @@ import numpy as np
 
 # Глобальні налаштування стилю звіту.
 plt.rcParams["figure.figsize"] = (12.5, 8.5)
-plt.rcParams["font.size"] = 10
+plt.rcParams["font.size"] = 9
 plt.rcParams["axes.grid"] = True
 plt.rcParams["grid.linestyle"] = ":"
-plt.rcParams["grid.alpha"] = 0.7
+plt.rcParams["grid.alpha"] = 0.45
 
 
 def dft_matrix(x: np.ndarray) -> np.ndarray:
@@ -189,82 +189,94 @@ def create_analysis_report(
     dominant_amplitude = amplitude_values[dominant_index]
 
     figure, axes = plt.subplot_mosaic(
-        [["signal", "spectrum"], ["rmse", "residuals"]],
+        [
+            ["signal", "signal"],
+            ["spectrum", "rmse"],
+            ["spectrum", "residuals"],
+        ],
         layout="constrained",
-        figsize=(14, 9),
+        figsize=(13, 8.5),
     )
 
-    # Осцилограма: різні стилі ліній залишаються читабельними в ч/б друці.
+    # Часова область займає всю ширину верхнього рядка звіту.
     signal_axis = axes["signal"]
     signal_axis.scatter(
         time_values,
         signal,
-        s=12,
-        color="black",
-        alpha=0.55,
-        label="Вихідний зашумлений сигнал",
+        s=13,
+        color="#9bb5c9",
+        alpha=0.7,
+        label="Виміряні дані",
     )
-    signal_axis.plot(
-        time_values,
-        first_reconstruction,
-        color="tab:blue",
-        linestyle="--",
-        linewidth=1.5,
-        label=f"Відновлення, M={first_harmonics}",
+    reconstructions = (
+        (first_harmonics, first_reconstruction, "#e63946", "--", "M"),
+        (second_harmonics, second_reconstruction, "#f4a261", "-.", "M"),
+        (optimal_harmonics, optimal_reconstruction, "#00a6e8", "-", "M_opt"),
     )
-    signal_axis.plot(
-        time_values,
-        second_reconstruction,
-        color="tab:orange",
-        linestyle="-.",
-        linewidth=1.5,
-        label=f"Відновлення, M={second_harmonics}",
+    for (
+        harmonics_count,
+        reconstruction,
+        color,
+        linestyle,
+        label,
+    ) in reconstructions:
+        reconstruction_rmse = np.sqrt(np.mean((signal - reconstruction) ** 2))
+        signal_axis.plot(
+            time_values,
+            reconstruction,
+            color=color,
+            linestyle=linestyle,
+            linewidth=1.8,
+            label=(
+                f"{label} = {harmonics_count} "
+                f"(RMSE = {reconstruction_rmse:.2f} В)"
+            ),
+        )
+    signal_axis.set_title(
+        "Часова область: виміряний сигнал та апроксимація рядом Фур'є"
     )
-    signal_axis.plot(
-        time_values,
-        optimal_reconstruction,
-        color="tab:green",
-        linestyle=":",
-        linewidth=2,
-        label=f"Відновлення, M_opt={optimal_harmonics}",
+    signal_axis.set_xlabel("Час t, с")
+    signal_axis.set_ylabel("Напруга, В")
+    signal_axis.legend(
+        loc="upper right",
+        ncol=2,
+        fontsize=8,
+        framealpha=0.95,
     )
-    signal_axis.set_title("Осцилограма сигналу та його відновлення")
-    signal_axis.set_xlabel("Час, с")
-    signal_axis.set_ylabel("Амплітуда")
-    signal_axis.legend(fontsize="small")
 
-    # Однобічний амплітудний спектр у фізичних одиницях амплітуди.
+    # Однобічний амплітудний спектр розташований зліва під осцилограмою.
     spectrum_axis = axes["spectrum"]
     bar_width = sample_frequency / sample_count * 0.8
     spectrum_axis.bar(
         frequency_values,
         amplitude_values,
         width=bar_width,
-        color="0.55",
-        edgecolor="black",
-        linewidth=0.5,
+        color="#27a6a1",
+        edgecolor="#174b57",
+        linewidth=0.45,
     )
     spectrum_axis.annotate(
-        f"Основна частота: {dominant_frequency:.2f} Гц\n"
-        f"Амплітуда: {dominant_amplitude:.3f}",
+        f"f₁ = {dominant_frequency:.0f} Гц\n"
+        f"(A = {dominant_amplitude:.2f} В)",
         xy=(dominant_frequency, dominant_amplitude),
-        xytext=(10, 15),
+        xytext=(20, 8),
         textcoords="offset points",
-        arrowprops={"arrowstyle": "->", "color": "black"},
+        arrowprops={"arrowstyle": "->", "color": "#34495e"},
+        fontsize=8,
+        fontweight="bold",
     )
-    spectrum_axis.set_title("Однобічний амплітудний спектр")
-    spectrum_axis.set_xlabel("Частота, Гц")
-    spectrum_axis.set_ylabel("Фізична амплітуда")
-    spectrum_axis.set_xlim(0, sample_frequency / 2)
+    spectrum_axis.set_title("Амплітудний спектр сигналу (0–60 Гц)")
+    spectrum_axis.set_xlabel("Частота f, Гц")
+    spectrum_axis.set_ylabel("Амплітуда A, В")
+    spectrum_axis.set_xlim(0, min(60, sample_frequency / 2))
 
     # Текстовий блок із перевіркою точності та результатами бенчмарку.
     verification_text = (
-        f"Перевірка з np.fft.fft:\n"
-        f"ДПФ: {'успішно' if dft_accuracy else 'помилка'}\n"
-        f"ШПФ: {'успішно' if fft_accuracy else 'помилка'}\n\n"
-        f"Час ДПФ: {dft_time:.4f} мс\n"
-        f"Час ШПФ: {fft_time:.4f} мс\n"
-        f"Прискорення: {acceleration:.2f}x"
+        f"Перевірка та швидкодія (N = {sample_count}):\n"
+        f"ДПФ з np.fft.fft: {dft_accuracy}\n"
+        f"ШПФ з np.fft.fft: {fft_accuracy}\n"
+        f"Час ДПФ: {dft_time:.2f} мс | ШПФ: {fft_time:.2f} мс\n"
+        f"Прискорення ШПФ: {acceleration:.1f}x"
     )
     spectrum_axis.text(
         0.98,
@@ -273,8 +285,13 @@ def create_analysis_report(
         transform=spectrum_axis.transAxes,
         verticalalignment="top",
         horizontalalignment="right",
-        bbox={"boxstyle": "round", "facecolor": "white", "alpha": 0.9},
-        fontsize="small",
+        bbox={
+            "boxstyle": "round,pad=0.4",
+            "facecolor": "white",
+            "edgecolor": "#c7d4e2",
+            "alpha": 0.95,
+        },
+        fontsize=7.5,
     )
 
     # Графік похибки в логарифмічному масштабі з позначенням M_opt.
@@ -284,16 +301,15 @@ def create_analysis_report(
     rmse_axis.plot(
         harmonics_values,
         positive_rmse,
-        color="black",
+        color="#168bd2",
         linestyle="-",
-        marker=".",
-        markersize=4,
+        linewidth=1.5,
         label="RMSE(M)",
     )
     rmse_axis.set_yscale("log")
     rmse_axis.axhline(
         rmse_threshold,
-        color="tab:red",
+        color="#e63946",
         linestyle="--",
         label=f"Порог RMSE={rmse_threshold:g}",
     )
@@ -301,21 +317,32 @@ def create_analysis_report(
     rmse_axis.scatter(
         [optimal_harmonics],
         [max(optimal_rmse, np.finfo(float).tiny)],
-        color="tab:red",
+        color="#e63946",
         zorder=3,
         label=f"M_opt={optimal_harmonics}",
     )
     rmse_axis.annotate(
-        f"M_opt={optimal_harmonics}\nRMSE={optimal_rmse:.4g}",
+        f"M_opt = {optimal_harmonics}\nRMSE = {optimal_rmse:.4g} В",
         xy=(optimal_harmonics, max(optimal_rmse, np.finfo(float).tiny)),
-        xytext=(10, 12),
+        xytext=(14, -30),
         textcoords="offset points",
-        arrowprops={"arrowstyle": "->", "color": "black"},
+        arrowprops={"arrowstyle": "->", "color": "#e63946"},
+        color="#e63946",
+        fontsize=8,
+        fontweight="bold",
+        bbox={
+            "boxstyle": "round,pad=0.35",
+            "facecolor": "white",
+            "edgecolor": "#e63946",
+            "alpha": 0.95,
+        },
     )
-    rmse_axis.set_title("Залежність похибки від кількості гармонік")
+    rmse_axis.set_title(
+        "Похибка апроксимації залежно від кількості гармонік"
+    )
     rmse_axis.set_xlabel("Кількість гармонік, M")
-    rmse_axis.set_ylabel("RMSE (логарифмічна шкала)")
-    rmse_axis.legend(fontsize="small")
+    rmse_axis.set_ylabel("RMSE, В (лог.)")
+    rmse_axis.legend(loc="lower left", fontsize=8, framealpha=0.95)
 
     # Гістограма залишків та теоретична нормальна щільність розподілу.
     residual_axis = axes["residuals"]
@@ -323,10 +350,11 @@ def create_analysis_report(
         residuals,
         bins=18,
         density=True,
-        color="0.75",
-        edgecolor="black",
-        alpha=0.8,
-        label="Залишки апроксимації",
+        color="#55bdf2",
+        edgecolor="white",
+        linewidth=0.8,
+        alpha=0.9,
+        label="Залишки e",
     )
     residual_mean = float(np.mean(residuals))
     residual_std = float(np.std(residuals))
@@ -342,32 +370,37 @@ def create_analysis_report(
         residual_axis.plot(
             curve_x,
             normal_pdf,
-            color="tab:red",
-            linestyle="--",
+            color="#ff1744",
+            linestyle="-",
             linewidth=2,
             label=(
-                f"Нормальний розподіл\n"
-                f"μ={residual_mean:.3g}, σ={residual_std:.3g}"
+                f"N(0, {residual_std:.3g}²)"
             ),
         )
 
     residual_axis.axvline(
         noise_sigma,
-        color="tab:blue",
+        color="#34495e",
         linestyle=":",
-        label=f"Задане σ шуму={noise_sigma:g}",
+        label=f"σ шуму = {noise_sigma:g} В",
     )
     residual_axis.axvline(
         -noise_sigma,
-        color="tab:blue",
+        color="#34495e",
         linestyle=":",
     )
-    residual_axis.set_title("Розподіл залишків апроксимації")
-    residual_axis.set_xlabel("Залишок e = x − x̂(M_opt)")
+    residual_axis.set_title(
+        f"Розподіл залишків при M_opt = {optimal_harmonics}"
+    )
+    residual_axis.set_xlabel("Залишок e, В")
     residual_axis.set_ylabel("Щільність")
-    residual_axis.legend(fontsize="small")
+    residual_axis.legend(loc="upper right", fontsize=8, framealpha=0.95)
 
-    figure.suptitle("Звіт спектрального аналізу сигналу", fontsize=14)
+    figure.suptitle(
+        "Приклад оформлення результатів спектрального аналізу сигналу",
+        fontsize=13,
+        fontweight="bold",
+    )
     figure.savefig(
         "fourier_analysis_report.png",
         dpi=300,
