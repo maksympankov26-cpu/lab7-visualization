@@ -142,7 +142,7 @@ def create_analysis_report(time_values: np.ndarray,signal: np.ndarray,spectrum: 
     # Часова область займає всю ширину верхнього рядка звіту.
     signal_axis = axes["signal"]
     signal_axis.scatter(time_values,signal,s=13,color="#50df80",alpha=0.7,label="Виміряні дані",)
-    reconstructions = ((first_harmonics, first_reconstruction, "#e63946", "--", "M"),(second_harmonics, second_reconstruction, "#f4a261", "-.", "M"),(optimal_harmonics, optimal_reconstruction, "#00a6e8", "-", "M_opt"),)
+    reconstructions = ((first_harmonics, first_reconstruction, "#e63946", "--", "M"),(second_harmonics, second_reconstruction, "#FFD700", "-.", "M"),(optimal_harmonics, optimal_reconstruction, "#00a6e8", "-", "M_opt"),)
     for (harmonics_count,reconstruction,color,linestyle,label,) in reconstructions:
         reconstruction_rmse = np.sqrt(np.mean((signal - reconstruction) ** 2))
         signal_axis.plot(time_values,reconstruction,color=color,linestyle=linestyle,linewidth=1.8,label=(f"{label} = {harmonics_count} "f"(RMSE = {reconstruction_rmse:.2f} В)"))
