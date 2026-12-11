@@ -141,9 +141,15 @@ def create_analysis_report(time_values: np.ndarray,signal: np.ndarray,spectrum: 
 
     # Часова область займає всю ширину верхнього рядка звіту.
     signal_axis = axes["signal"]
+<<<<<<< HEAD
     signal_axis.scatter(time_values,signal,s=13,color="#9331b1",alpha=0.7,label="Виміряні дані",)
     reconstructions = ((first_harmonics, first_reconstruction, "#e63946", "--", "M"),(second_harmonics, second_reconstruction, "#f4a261", "dashdot", "M"),(optimal_harmonics, optimal_reconstruction, "#00a6e8", "-", "M_opt"))
     for (harmonics_count,reconstruction,color,linestyle,label) in reconstructions:
+=======
+    signal_axis.scatter(time_values,signal,s=13,color="#50df80",alpha=0.7,label="Виміряні дані",)
+    reconstructions = ((first_harmonics, first_reconstruction, "#e63946", "--", "M"),(second_harmonics, second_reconstruction, "#FFD700", "-.", "M"),(optimal_harmonics, optimal_reconstruction, "#00a6e8", "-", "M_opt"),)
+    for (harmonics_count,reconstruction,color,linestyle,label,) in reconstructions:
+>>>>>>> b797005f083435ac09a74b195f96de5888bd7568a558fcf23765e1c865de6090
         reconstruction_rmse = np.sqrt(np.mean((signal - reconstruction) ** 2))
         linewidth = 3.2 if harmonics_count == second_harmonics else 1.8
         z_order = 5 if harmonics_count == second_harmonics else 3
