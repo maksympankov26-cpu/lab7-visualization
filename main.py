@@ -33,7 +33,7 @@ def dft_matrix(x: np.ndarray) -> np.ndarray:
 def idft_approx(spectrum: np.ndarray, harmonics_count: int) -> np.ndarray:
     """Відновлює дійсний сигнал за заданою кількістю гармонік."""
     # Створюємо спектр із нулів і копіюємо в нього потрібні гармоніки.
-    truncated_spectrum = np.zeros_like(spectrum,dtype=np.complex128,)
+    truncated_spectrum = np.zeros_like(spectrum,dtype=np.complex128)
     truncated_spectrum[0] = spectrum[0]
     truncated_spectrum[1:harmonics_count + 1] = (spectrum[1:harmonics_count + 1])
     if harmonics_count > 0:
@@ -141,7 +141,7 @@ def create_analysis_report(time_values: np.ndarray,signal: np.ndarray,spectrum: 
 
     # Часова область займає всю ширину верхнього рядка звіту.
     signal_axis = axes["signal"]
-    signal_axis.scatter(time_values,signal,s=13,color="#9331b1",alpha=0.7,label="Виміряні дані",)
+    signal_axis.scatter(time_values,signal,s=13,color="#9331b1",alpha=0.7,label="Виміряні дані")
     reconstructions = ((first_harmonics, first_reconstruction, "#e63946", "--", "M"),(second_harmonics, second_reconstruction, "#f4a261", "dashdot", "M"),(optimal_harmonics, optimal_reconstruction, "#00a6e8", "-", "M_opt"))
     for (harmonics_count,reconstruction,color,linestyle,label) in reconstructions:
         reconstruction_rmse = np.sqrt(np.mean((signal - reconstruction) ** 2))
